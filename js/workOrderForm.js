@@ -18,79 +18,108 @@
  */
 function collectWorkOrderData(formEl) {
   const data = {};
+  const X = (cond) => (cond ? 'X' : '');
+  const fecha = _woVal('wo_date');
 
-  // ── Objeto comprador ──
+  // ── Comprador ──
   data.comprador = {
-    nombre:    _woVal('wo_purchaser'),
+    nombre:        _woVal('wo_purchaser'),
     segundoNombre: _woVal('wo_second_purchaser'),
-    telefono:  _woVal('wo_phone'),
-    email:     _woVal('wo_email'),
-    direccion: _woVal('wo_address'),
-    ciudad:    _woVal('wo_city'),
-    estado:    _woVal('wo_state'),
-    zipCode:   _woVal('wo_zip'),
-    fotoId:    document.getElementById('wo_id_photo_preview')?.dataset.base64 || "",
+    telefono:      _woVal('wo_phone'),
+    email:         _woVal('wo_email'),
+    direccion:     _woVal('wo_address'),
+    ciudad:        _woVal('wo_city'),
+    estado:        _woVal('wo_state'),
+    zipCode:       _woVal('wo_zip'),
+    // La foto del ID se captura una sola vez, en la Aplicación de Crédito
+    fotoId:        document.getElementById('ca_id_photo_preview')?.dataset.base64 || "",
   };
 
-  // ── Objeto equipos ──
+  // ── Equipos ──
   data.equipos = {
+    terminosPrevios: _woChecked('eq_prev'),
     suavizadorCasa:  _woChecked('eq_softener'),
     osmosisReversa:  _woChecked('eq_ro'),
     aguaAlcalina:    _woChecked('eq_alkaline'),
+    aguaCiudad:      _woChecked('eq_city'),
     aguaPozo:        _woChecked('eq_well'),
+    otro:            _woChecked('eq_other'),
     otro_texto:      _woVal('eq_other_text'),
+    tipoLinea:       _woVal('wo_line_type'),
+    productoEspecifico: _woVal('wo_specify_product'),
   };
 
-  // ── Objeto instalacion ──
+  // ── Instalación ──
   data.instalacion = {
-    fechaEstimada:        _woVal('wo_install_date'),
-    personasEnCasa:       _woVal('wo_people'),
-    tipoPiso:             _woRadio(formEl, 'wo_floor'),
-    conexionRefrigerador: _woRadio(formEl, 'wo_icemaker'),
-    horario:              _woRadio(formEl, 'wo_schedule'),
-    granossDureza:        _woVal('wo_hardness'),
+    fechaEstimada:           _woVal('wo_install_date'),
+    horario:                 _woRadio(formEl, 'wo_schedule'),
     instruccionesEspeciales: _woVal('wo_special_instructions'),
   };
 
-  // ── Objeto finanzas ──
-  data.finanzas = {
-    precioContado:       _woVal('wo_cash_price'),
-    instalacion:         _woVal('wo_installation'),
-    cuotaInicial:        _woVal('wo_down_payment'),
-    saldo_financiado:    _woVal('wo_balance_financed'),
-    cantidad_financiar:  _woVal('wo_amount_financed'),
-    terminos_pago:       _woVal('wo_terms'),
-    apr:                 _woVal('wo_apr'),
-    cargosFinancieros:   _woVal('wo_finance_charge'),
-    totalPagos:          _woVal('wo_total_payments'),
-    tarjetaMonto:        _woVal('wo_cc_amount'),
+  // ── Pago ──
+  const pago = _woRadio(formEl, 'wo_payment');
+  data.pago = {
+    metodo:        pago,
+    inicial:       _woVal('wo_down_payment'),
+    otroMetodo:    _woVal('wo_pay_other_text'),
   };
 
-  // ── Objeto tarjeta ──
-  data.tarjeta = {
-    numero:     _woVal('wo_cc_number'),
-    expiracion: _woVal('wo_cc_exp'),
-    cvv:        _woVal('wo_cc_cvv'),
-  };
-
-  // ── Campo raíz ──
+  // ── Representante ──
   data.nombre_dealer = _woVal('wo_rep_name');
   data.negocio_procedencia = _woRadio(formEl, 'wo_business_section');
 
-  // ── Objeto firmas ──
-  data.firmas = {};
-  
-  const canvasComprador = document.getElementById('wo-firma-comprador');
-  data.firmas.comprador_1 = (canvasComprador && checkSignatureDrawn('wo-firma-comprador')) 
-    ? canvasComprador.toDataURL('image/png') : "";
+  // ── Firmas ──
+  const sig = (canvasId) => {
+    const c = document.getElementById(canvasId);
+    return (c && checkSignatureDrawn(canvasId)) ? c.toDataURL('image/png') : "";
+  };
+  data.firmas = {
+    comprador_1:   sig('wo-firma-comprador'),
+    comprador_2:   sig('wo-firma-comprador-2'),
+    representante: sig('wo-firma-rep'),
+  };
 
-  const canvasComprador2 = document.getElementById('wo-firma-comprador-2');
-  data.firmas.comprador_2 = (canvasComprador2 && checkSignatureDrawn('wo-firma-comprador-2')) 
-    ? canvasComprador2.toDataURL('image/png') : "";
-
-  const canvasRep = document.getElementById('wo-firma-rep');
-  data.firmas.representante = (canvasRep && checkSignatureDrawn('wo-firma-rep')) 
-    ? canvasRep.toDataURL('image/png') : "";
+  // ── Campos planos con los nombres EXACTOS del molde_orden_v4.pdf ──
+  // n8n puede enviar este objeto tal cual a /api/generar-orden.
+  data.datos_pdf = {
+    fecha_orden: fecha,
+    telefono: data.comprador.telefono,
+    comprador_1: data.comprador.nombre,
+    comprador_2: data.comprador.segundoNombre,
+    email: data.comprador.email,
+    direccion: data.comprador.direccion,
+    ciudad: data.comprador.ciudad,
+    estado: data.comprador.estado,
+    zip: data.comprador.zipCode,
+    terminos_previos: X(data.equipos.terminosPrevios),
+    equipo_softener:  X(data.equipos.suavizadorCasa),
+    equipo_ro:        X(data.equipos.osmosisReversa),
+    equipo_alkaline:  X(data.equipos.aguaAlcalina),
+    agua_ciudad:      X(data.equipos.aguaCiudad),
+    equipo_well:      X(data.equipos.aguaPozo),
+    equipo_otro:      X(data.equipos.otro),
+    equipo_otro_texto: data.equipos.otro_texto,
+    tipo_linea: data.equipos.tipoLinea,
+    producto_especifico: data.equipos.productoEspecifico,
+    fecha_inst: data.instalacion.fechaEstimada,
+    hora_9_2: X(data.instalacion.horario === '9:00am-2:00pm'),
+    hora_2_6: X(data.instalacion.horario === '2:00pm-6:00pm'),
+    instrucciones: data.instalacion.instruccionesEspeciales,
+    pago_efectivo:   X(pago === 'Cash'),
+    pago_financiado: X(pago === 'Financed'),
+    pago_tarjeta:    X(pago === 'Credit Card'),
+    pago_inicial:    X(!!data.pago.inicial),
+    cuota_inicial:   data.pago.inicial,
+    pago_otro:       X(pago === 'Other'),
+    pago_otro_texto: data.pago.otroMetodo,
+    firma_comp1: data.firmas.comprador_1,
+    firma_comp2: data.firmas.comprador_2,
+    firma_rep:   data.firmas.representante,
+    fecha_c1:  data.firmas.comprador_1 ? fecha : '',
+    fecha_c2:  data.firmas.comprador_2 ? fecha : '',
+    fecha_rep: data.firmas.representante ? fecha : '',
+    nombre_rep: data.nombre_dealer,
+  };
 
   // Metadatos internos
   data._tipo      = 'orden_trabajo';
@@ -153,19 +182,13 @@ function resetWorkOrderForm(formEl) {
         .forEach(w => w.classList.remove('visible'));
   formEl.querySelectorAll('.error')
         .forEach(el => el.classList.remove('error'));
+  formEl.querySelectorAll('[data-manual]').forEach(el => delete el.dataset.manual);
 
   // Limpiar firmas
   if (typeof clearSignature === 'function') {
     clearSignature('wo-firma-rep');
     clearSignature('wo-firma-comprador');
     clearSignature('wo-firma-comprador-2');
-  }
-
-  // Limpiar fotos
-  const preview = document.getElementById('wo_id_photo_preview');
-  if (preview) {
-    preview.innerHTML = '';
-    delete preview.dataset.base64;
   }
 
   // Re-establecer fecha de hoy

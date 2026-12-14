@@ -21,9 +21,27 @@ const APP_CONFIG = {
    */
   webhookUrl: 'https://n8n.renewgroup.site/webhook/formulario',
 
+  /**
+   * Webhook de n8n que envía el WhatsApp al cliente al completar la
+   * Aplicación de Crédito (importa n8n/whatsapp-credito.json y pega aquí su URL de producción).
+   * Si queda vacío, simplemente no se envía mensaje.
+   */
+  whatsappWebhookUrl: 'https://n8n.renewgroup.site/webhook/credito-whatsapp',
+
   /** Duración (ms) del toast antes de ocultarse */
   toastDuration: 4500,
 };
+
+/* ════════════════════════════════════════════════════════════
+   MODO CLARO / OSCURO
+════════════════════════════════════════════════════════════ */
+function toggleTheme() {
+  const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('renew-theme', next); } catch (e) {}
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = next === 'light' ? '#f4f7f6' : '#050606';
+}
 
 /* ════════════════════════════════════════════════════════════
    TAB SWITCHING
@@ -83,39 +101,48 @@ function toggleOtherEquipment(checkbox) {
   if (!checkbox.checked) document.getElementById('eq_other_text').value = '';
 }
 
-/** Muestra/oculta el input de texto "Otro horario" */
-function toggleScheduleOther(radio) {
-  const wrapper   = document.getElementById('schedule_other_wrapper');
-  const textInput = document.getElementById('wo_schedule_other_text');
-  const isOther   = radio.value === 'Otro' && radio.checked;
-
+/** Muestra/oculta el input de "Otro método de pago" */
+function togglePayOther() {
+  const wrapper = document.getElementById('pay_other_wrapper');
+  const isOther = document.getElementById('wo_pay_other').checked;
   wrapper.classList.toggle('visible', isOther);
-
-  document.querySelectorAll('input[name="wo_schedule"]').forEach(r => {
-    if (r !== radio) {
-      r.addEventListener('change', () => {
-        wrapper.classList.remove('visible');
-        textInput.value = '';
-      }, { once: true });
-    }
-  });
+  if (!isOther) document.getElementById('wo_pay_other_text').value = '';
 }
 
-/** Muestra/oculta el input de texto "Otro piso" */
-function toggleFloorOther(radio) {
-  const wrapper   = document.getElementById('floor_other_wrapper');
-  const textInput = document.getElementById('wo_floor_other_text');
-  const isOther   = radio.value === 'Otro' && radio.checked;
+/** Los radios de pago no disparan "change" en los otros: refresca el campo "Otro" */
+document.addEventListener('change', (e) => {
+  if (e.target.name === 'wo_payment') togglePayOther();
+});
 
-  wrapper.classList.toggle('visible', isOther);
+/* ════════════════════════════════════════════════════════════
+   SINCRONIZACIÓN EN TIEMPO REAL: Aplicación de Crédito → Orden de Trabajo
+   Cada campo del crédito se copia al campo equivalente de la orden mientras
+   se escribe. Si alguien edita a mano el campo de la orden, ese campo ya no
+   se sobrescribe.
+════════════════════════════════════════════════════════════ */
+const CREDIT_TO_WORKORDER = {
+  ca_fullname: 'wo_purchaser',
+  cb_fullname: 'wo_second_purchaser',
+  ca_phone:    'wo_phone',
+  ca_email:    'wo_email',
+  ca_address:  'wo_address',
+};
 
-  document.querySelectorAll('input[name="wo_floor"]').forEach(r => {
-    if (r !== radio) {
-      r.addEventListener('change', () => {
-        wrapper.classList.remove('visible');
-        textInput.value = '';
-      }, { once: true });
-    }
+function initLiveSync() {
+  Object.entries(CREDIT_TO_WORKORDER).forEach(([fromId, toId]) => {
+    const from = document.getElementById(fromId);
+    const to   = document.getElementById(toId);
+    if (!from || !to) return;
+
+    // Edición manual en la orden: se respeta y se deja de sincronizar ese campo
+    to.addEventListener('input', (e) => {
+      if (e.isTrusted) to.dataset.manual = '1';
+    });
+
+    from.addEventListener('input', () => {
+      if (to.dataset.manual) return;
+      to.value = from.value;
+    });
   });
 }
 
@@ -233,13 +260,9 @@ async function getFileBase64(inputId, previewId) {
 function togglePassword(id) {
   const input = document.getElementById(id);
   const btn = input.nextElementSibling;
-  if (input.type === 'password') {
-    input.type = 'text';
-    btn.textContent = '🔒';
-  } else {
-    input.type = 'password';
-    btn.textContent = '👁️';
-  }
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btn.classList.toggle('showing', show);
 }
 
 /** Formato MM/DD/YYYY para entradas de fecha */
@@ -264,6 +287,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initCreditCardExpFormat();
   initDateMasks();
   setTodayDefault();
+  initLiveSync();
 
   // Vincular formularios a sus handlers (definidos en creditForm.js y workOrderForm.js)
   const creditForm    = document.getElementById('form-credit');
