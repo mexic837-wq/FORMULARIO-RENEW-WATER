@@ -22,11 +22,11 @@ const APP_CONFIG = {
   webhookUrl: 'https://n8n.renewgroup.site/webhook/formulario',
 
   /**
-   * Webhook de n8n que envía el WhatsApp al cliente al completar la
-   * Aplicación de Crédito (importa n8n/whatsapp-credito.json y pega aquí su URL de producción).
-   * Si queda vacío, simplemente no se envía mensaje.
+   * Webhook NUEVO y separado: WhatsApp al CLIENTE (aplicación de crédito y orden de trabajo).
+   * ⚠️ NO es el webhook del grupo. El del grupo es `webhookUrl` y no se debe tocar.
+   * Si queda vacío, simplemente no se envía mensaje al cliente.
    */
-  whatsappWebhookUrl: 'https://n8n.renewgroup.site/webhook/credito-whatsapp',
+  clienteWebhookUrl: 'https://n8n.renewgroup.site/webhook/cliente-whatsapp',
 
   /** Duración (ms) del toast antes de ocultarse */
   toastDuration: 4500,
@@ -88,6 +88,30 @@ function showToast(msg, type = 'success', duration = APP_CONFIG.toastDuration) {
 
   clearTimeout(toast._hideTimer);
   toast._hideTimer = setTimeout(() => toast.classList.remove('show'), duration);
+}
+
+/* ════════════════════════════════════════════════════════════
+   NOTIFICACIÓN AL CLIENTE (webhook nuevo, independiente del grupo)
+   Envía SOLO lo necesario para el mensaje: nunca SSN, licencia, tarjeta ni fotos.
+   Nunca bloquea ni rompe el envío principal: si falla, solo avisa en consola.
+════════════════════════════════════════════════════════════ */
+function notifyClient(tipo, datos) {
+  const url = APP_CONFIG.clienteWebhookUrl;
+  if (!url || !datos || !datos.telefono) return;
+  try {
+    const d = new Date();
+    const referencia = (tipo === 'orden_trabajo' ? 'OT-' : 'RW-') + d.getFullYear() +
+      String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' +
+      Math.random().toString(36).slice(2, 6).toUpperCase();
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tipo, referencia, fecha: d.toISOString(), ...datos }),
+      keepalive: true,
+    }).catch(err => console.warn('[Cliente] No se pudo notificar:', err));
+  } catch (err) {
+    console.warn('[Cliente] Error al notificar:', err);
+  }
 }
 
 /* ════════════════════════════════════════════════════════════

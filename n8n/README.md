@@ -1,12 +1,11 @@
-# WhatsApp automático al completar la Aplicación de Crédito
+# WhatsApp al CLIENTE (Evolution API) — crédito y orden de trabajo
 
-1. En n8n: **Import from file** → `whatsapp-credito.json`, y actívalo (Active).
-2. Variables de entorno en n8n: `WHATSAPP_TOKEN` (token permanente de WhatsApp Cloud API) y `WHATSAPP_PHONE_NUMBER_ID`.
-3. En Meta Business → WhatsApp → Plantillas, crea la plantilla **`aplicacion_credito_recibida`** (categoría Utility, idioma Español):
+⚠️ **Este flujo es NUEVO y separado.** El webhook del grupo (`/webhook/formulario`) NO se toca:
+el formulario sigue enviándole exactamente lo mismo que antes.
 
-   > Hola {{1}}, recibimos tu aplicación de crédito con Renew (ref. {{2}}) por {{3}}. Tu representante, {{4}}, se pondrá en contacto contigo para los siguientes pasos. ¡Gracias por confiar en nosotros!
+1. En n8n: **Import from file** → `whatsapp-cliente.json` y actívalo. (Es un workflow nuevo; no edites el del grupo.)
+2. Variables de entorno de n8n: `EVOLUTION_API_URL` (sin `/` final), `EVOLUTION_INSTANCE`, `EVOLUTION_API_KEY`.
+3. El webhook queda en `/webhook/cliente-whatsapp` (= `APP_CONFIG.clienteWebhookUrl` en `js/app.js`).
 
-   WhatsApp exige plantilla aprobada para escribir primero a un cliente.
-4. Verifica la URL de producción del webhook y colócala en `js/app.js` → `APP_CONFIG.whatsappWebhookUrl`.
-
-El formulario envía solo: referencia, nombre, teléfono, monto, representante, negocio y fecha (nunca SSN, licencia ni foto).
+Un solo webhook atiende ambos formularios según `tipo` (`aplicacion_credito` | `orden_trabajo`).
+Solo recibe: tipo, referencia, nombre, teléfono y datos del resumen. Nunca SSN, licencia, tarjeta ni fotos.

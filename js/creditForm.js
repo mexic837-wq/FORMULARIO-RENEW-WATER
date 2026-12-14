@@ -221,7 +221,14 @@ async function handleCreditFormSubmit(e) {
 
     if (response.ok) {
       showToast('¡Aplicación de Crédito enviada exitosamente! ✅', 'success');
-      notifyClientWhatsApp(payload);
+      notifyClient('aplicacion_credito', {
+        nombre: payload.aplicante.nombreCompleto,
+        telefono: payload.aplicante.telefono,
+        monto: payload.aplicante.monto,
+        coAplicante: payload.coAplicante.nombreCompleto,
+        representante: payload.nombre_dealer,
+        negocio: payload.negocio_procedencia,
+      });
       resetCreditForm(form);
     } else {
       let errorMsg = `HTTP ${response.status}`;
@@ -245,36 +252,6 @@ async function handleCreditFormSubmit(e) {
     btn.disabled = false;
     span.textContent = originalLabel;
   }
-}
-
-/* ════════════════════════════════════════════════════════════
-   WHATSAPP AL CLIENTE (n8n)
-   Envía SOLO lo necesario para el mensaje: nunca SSN, licencia ni foto.
-════════════════════════════════════════════════════════════ */
-function notifyClientWhatsApp(payload) {
-  const url = APP_CONFIG.whatsappWebhookUrl;
-  const a = payload.aplicante || {};
-  if (!url || !a.telefono) return;
-
-  const d = new Date();
-  const ref = 'RW-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') +
-              String(d.getDate()).padStart(2, '0') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
-
-  fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      referencia: ref,
-      nombre: a.nombreCompleto,
-      telefono: a.telefono,
-      monto: a.monto,
-      coAplicante: (payload.coAplicante && payload.coAplicante.nombreCompleto) || '',
-      representante: payload.nombre_dealer,
-      negocio: payload.negocio_procedencia,
-      fecha: payload._timestamp,
-    }),
-    keepalive: true,
-  }).catch(err => console.warn('[WhatsApp] No se pudo notificar al cliente:', err));
 }
 
 /* ════════════════════════════════════════════════════════════

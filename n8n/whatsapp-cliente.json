@@ -1,0 +1,89 @@
+{
+  "name": "Renew — WhatsApp al CLIENTE (crédito y orden) vía Evolution",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cliente-whatsapp",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "n1",
+      "name": "Webhook Cliente",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "cliente-whatsapp"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || $input.first().json;\nlet tel = String(b.telefono || '').replace(/\\D/g, '');\nif (tel.length === 10) tel = '1' + tel;\nif (tel.length < 11) throw new Error('Teléfono inválido: ' + b.telefono);\n\nconst nombre = String(b.nombre || '').trim().split(/\\s+/).slice(0, 2).join(' ') || 'cliente';\nconst rep = b.representante || 'tu representante Renew';\nlet texto;\n\nif (b.tipo === 'orden_trabajo') {\n  texto =\n`Hola ${nombre} 👋\n\nTu *orden de trabajo* con Renew fue registrada.\n\n📄 Referencia: *${b.referencia}*\n🔧 Equipos: ${b.equipos || 'según lo acordado'}\n📅 Instalación estimada: *${b.fechaInstalacion || 'por confirmar'}* ${b.horario ? '(' + b.horario + ')' : ''}\n💳 Forma de pago: ${b.metodoPago || 'N/D'}${b.inicial ? ' · Inicial ' + b.inicial : ''}\n\n${rep} estará en contacto contigo. ¡Gracias por confiar en nosotros! 💧`;\n} else {\n  texto =\n`Hola ${nombre} 👋\n\nRecibimos tu *aplicación de crédito* con Renew.\n\n📄 Referencia: *${b.referencia}*\n💵 Monto solicitado: *${b.monto || 'N/D'}*\n\n${rep} se pondrá en contacto contigo para los siguientes pasos. ¡Gracias por confiar en nosotros! 💧`;\n}\n\nreturn [{ json: { telefono: tel, texto, referencia: b.referencia, tipo: b.tipo } }];"
+      },
+      "id": "n2",
+      "name": "Preparar mensaje",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.EVOLUTION_API_URL }}/message/sendText/{{ $env.EVOLUTION_INSTANCE }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.EVOLUTION_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $json.telefono, text: $json.texto }) }}",
+        "options": {}
+      },
+      "id": "n3",
+      "name": "Enviar WhatsApp (Evolution)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Cliente": {
+      "main": [
+        [
+          {
+            "node": "Preparar mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar mensaje": {
+      "main": [
+        [
+          {
+            "node": "Enviar WhatsApp (Evolution)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

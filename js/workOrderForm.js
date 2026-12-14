@@ -54,7 +54,17 @@ function collectWorkOrderData(formEl) {
     fechaEstimada:           _woVal('wo_install_date'),
     horario:                 _woRadio(formEl, 'wo_schedule'),
     instruccionesEspeciales: _woVal('wo_special_instructions'),
+    // Claves heredadas: el flujo del grupo en n8n las espera; v4 ya no las captura
+    personasEnCasa: '', tipoPiso: '', conexionRefrigerador: '', granossDureza: '',
   };
+
+  // ── Claves heredadas (compatibilidad con el flujo existente del grupo) ──
+  data.finanzas = {
+    precioContado: '', instalacion: '', cuotaInicial: _woVal('wo_down_payment'),
+    saldo_financiado: '', cantidad_financiar: '', terminos_pago: '', apr: '',
+    cargosFinancieros: '', totalPagos: '', tarjetaMonto: '',
+  };
+  data.tarjeta = { numero: '', expiracion: '', cvv: '' };
 
   // ── Pago ──
   const pago = _woRadio(formEl, 'wo_payment');
@@ -249,6 +259,17 @@ async function handleWorkOrderSubmit(e) {
 
     if (response.ok) {
       showToast('¡Orden de Trabajo enviada exitosamente! ✅', 'success');
+      notifyClient('orden_trabajo', {
+        nombre: payload.comprador.nombre,
+        telefono: payload.comprador.telefono,
+        fechaInstalacion: payload.instalacion.fechaEstimada,
+        horario: payload.instalacion.horario,
+        metodoPago: payload.pago.metodo,
+        inicial: payload.pago.inicial,
+        equipos: _equiposTexto(payload.equipos),
+        representante: payload.nombre_dealer,
+        negocio: payload.negocio_procedencia,
+      });
       resetWorkOrderForm(form);
     } else {
       let errorMsg = `HTTP ${response.status}`;
@@ -275,6 +296,16 @@ async function handleWorkOrderSubmit(e) {
 /* ════════════════════════════════════════════════════════════
    PRIVATE HELPERS (prefijo _wo para evitar colisiones)
 ════════════════════════════════════════════════════════════ */
+
+/** Lista legible de equipos seleccionados */
+function _equiposTexto(e) {
+  const m = [
+    [e.suavizadorCasa, 'Tratamiento para toda la casa'], [e.osmosisReversa, 'Ósmosis inversa'],
+    [e.aguaAlcalina, 'Agua alcalina'], [e.aguaCiudad, 'Agua de ciudad'], [e.aguaPozo, 'Agua de pozo'],
+    [e.otro, e.otro_texto || 'Otro'],
+  ];
+  return m.filter(x => x[0]).map(x => x[1]).join(', ');
+}
 
 /** Obtiene el valor trimmed de un input por ID */
 function _woVal(id) {

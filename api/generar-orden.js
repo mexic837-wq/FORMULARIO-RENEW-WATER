@@ -1,12 +1,5 @@
 import { PDFDocument } from 'pdf-lib';
 
-// Casillas del molde v4 (son campos de texto muy pequeños: se marcan con "X")
-const CAMPOS_CASILLA = new Set([
-  'terminos_previos', 'equipo_softener', 'equipo_ro', 'equipo_alkaline', 'agua_ciudad',
-  'equipo_well', 'equipo_otro', 'hora_9_2', 'hora_2_6',
-  'pago_efectivo', 'pago_financiado', 'pago_tarjeta', 'pago_inicial', 'pago_otro',
-]);
-
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Use POST' });
@@ -23,7 +16,7 @@ export default async function handler(req, res) {
     // 2. Descargar el molde público
     const protocolo = req.headers['x-forwarded-proto'] || 'https';
     const host = req.headers.host;
-    const urlMolde = `${protocolo}://${host}/molde_orden_v4.pdf`;
+    const urlMolde = `${protocolo}://${host}/molde_orden_v3.pdf`;
     
     const fetchResponse = await fetch(urlMolde);
     if (!fetchResponse.ok) {
@@ -73,9 +66,7 @@ export default async function handler(req, res) {
           field.setText('');
         } else {
           // Es un texto normal
-          const esCasilla = CAMPOS_CASILLA.has(key.trim());
-          field.setText(value ? (esCasilla ? 'X' : String(value)) : '');
-          field.setFontSize(esCasilla ? 8 : 9);
+          field.setText(value ? String(value) : '');
         }
       } catch (err) {
         console.log(`Campo omitido o no es un text field: ${key}`);
