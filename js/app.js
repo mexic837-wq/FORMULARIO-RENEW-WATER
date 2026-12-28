@@ -243,6 +243,31 @@ function compressImage(file, maxWidth = 1000, maxHeight = 1000, quality = 0.7) {
   });
 }
 
+/**
+ * Si el cliente firmó y falta su foto de evidencia, la señala y devuelve true.
+ */
+function faltaEvidencia(previewId, firmas) {
+  const preview = document.getElementById(previewId);
+  if (!preview || preview.dataset.base64 || !firmas.some(id => checkSignatureDrawn(id))) return false;
+  const caja = preview.closest('.field-group');
+  caja.style.outline = '2px solid #ef4444';
+  caja.style.outlineOffset = '8px';
+  caja.style.borderRadius = '12px';
+  caja.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  setTimeout(() => { caja.style.outline = ''; }, 4000);
+  showToast('Falta la foto de evidencia del cliente firmando.', 'error');
+  return true;
+}
+
+/** Quita la foto de evidencia al limpiar el formulario */
+function limpiarEvidencia(previewId) {
+  const preview = document.getElementById(previewId);
+  if (!preview) return;
+  preview.innerHTML = '';
+  delete preview.dataset.base64;
+}
+
+
 /** 
  * Maneja la selección de archivo para mostrar preview y comprimir.
  */

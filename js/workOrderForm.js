@@ -131,6 +131,9 @@ function collectWorkOrderData(formEl) {
     nombre_rep: data.nombre_dealer,
   };
 
+  // Foto de evidencia (el cliente firmando)
+  data.foto_evidencia = document.getElementById('wo_evidencia_preview')?.dataset.base64 || "";
+
   // Metadatos internos
   data._tipo      = 'orden_trabajo';
   data._timestamp = new Date().toISOString();
@@ -201,6 +204,8 @@ function resetWorkOrderForm(formEl) {
     clearSignature('wo-firma-comprador-2');
   }
 
+  limpiarEvidencia('wo_evidencia_preview');
+
   // Re-establecer fecha de hoy
   const woDate = document.getElementById('wo_date');
   if (woDate) {
@@ -235,6 +240,8 @@ async function handleWorkOrderSubmit(e) {
     form.querySelector('.error')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
+
+  if (faltaEvidencia('wo_evidencia_preview', ['wo-firma-comprador', 'wo-firma-comprador-2'])) return;
 
   // Estado de carga
   btn.classList.add('loading');

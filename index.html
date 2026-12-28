@@ -420,6 +420,15 @@
             <button type="button" id="btn-limpiar-firma-co-aplicante" class="btn-clear"><svg class="icon"><use href="#i-eraser"/></svg> Limpiar</button>
           </div>
           </div>
+          <div class="field-group evidencia-foto">
+            <label for="ca_evidencia">Foto de evidencia <span class="required">*</span></label>
+            <p>Toma la foto mientras firma: se debe ver la cara del aplicante.</p>
+            <input type="file" id="ca_evidencia" accept="image/*" style="display:none" onchange="handleFileSelect(this, 'ca_evidencia_preview')" />
+            <button type="button" class="btn-secondary" onclick="document.getElementById('ca_evidencia').click()">
+              <svg class="icon"><use href="#i-camera"/></svg> Tomar / subir foto
+            </button>
+            <div id="ca_evidencia_preview" class="file-preview"></div>
+          </div>
         </div>
       </div>
 
@@ -652,6 +661,15 @@
             </div>
             <button type="button" id="btn-limpiar-wo-firma-rep" class="btn-clear"><svg class="icon"><use href="#i-eraser"/></svg> Limpiar</button>
           </div>
+          </div>
+          <div class="field-group evidencia-foto">
+            <label for="wo_evidencia">Foto de evidencia <span class="required">*</span></label>
+            <p>Toma la foto mientras firma: se debe ver la cara del comprador.</p>
+            <input type="file" id="wo_evidencia" accept="image/*" style="display:none" onchange="handleFileSelect(this, 'wo_evidencia_preview')" />
+            <button type="button" class="btn-secondary" onclick="document.getElementById('wo_evidencia').click()">
+              <svg class="icon"><use href="#i-camera"/></svg> Tomar / subir foto
+            </button>
+            <div id="wo_evidencia_preview" class="file-preview"></div>
           </div>
         </div>
       </div>

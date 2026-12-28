@@ -98,6 +98,9 @@ function collectCreditFormData(formEl) {
     data.firma_co_aplicante = ""; 
   }
 
+  // ── Foto de evidencia (el cliente firmando) ──
+  data.foto_evidencia = document.getElementById('ca_evidencia_preview')?.dataset.base64 || "";
+
   // ── Representante de Ventas ──
   data.nombre_dealer = _val('rep_name');
   data.negocio_procedencia = _radio(formEl, 'ca_business_section');
@@ -166,6 +169,7 @@ function resetCreditForm(formEl) {
   clearSignature('firma-co-aplicante');
   
   // Limpiar fotos
+  limpiarEvidencia('ca_evidencia_preview');
   const preview = document.getElementById('ca_id_photo_preview');
   if (preview) {
     preview.innerHTML = '';
@@ -196,6 +200,8 @@ async function handleCreditFormSubmit(e) {
     form.querySelector('.error')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
+
+  if (faltaEvidencia('ca_evidencia_preview', ['firma-aplicante', 'firma-co-aplicante'])) return;
 
   // Estado de carga
   btn.classList.add('loading');
